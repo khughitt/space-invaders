@@ -126,8 +126,10 @@ about geometry.
   variant at the cycle top.
 - **Glow** (kitty): gaussian halo ~1.5× sprite bounds, static peak
   alpha ~0.18, tinted from the palette; kitty alpha-blends it against
-  the real terminal background. Hue follows lighting drift via
-  throttled regeneration.
+  the real terminal background. Both glow layers use a tight
+  `σ = width/6, height/6` falloff so the existing halo bounds remain
+  generous while their rectangular edges become effectively transparent.
+  Hue follows lighting drift via throttled regeneration.
 - **Glow pulse** (cells): the breathing that reads as "glow pulsing" is
   cell-layer color modulation on and immediately around each sprite
   (~7 s sine, per-invader phase offsets) — not placement alpha.
