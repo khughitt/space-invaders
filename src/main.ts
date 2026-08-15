@@ -1,3 +1,12 @@
+// OpenTUI 0.5.3 narrows InternalKeyHandler.emit incompatibly with current Node types;
+// skipLibCheck bypasses that dependency declaration while this integration stays typed.
+import {
+  createCliRenderer,
+  RGBA,
+  TextAttributes,
+  type CliRenderer,
+  type CliRendererErrorEvent,
+} from "@opentui/core"
 import { dumpFrame } from "./dump"
 import { drift } from "./effects"
 import {
@@ -36,9 +45,7 @@ const SEED = 1
 const CELL_PX_W = 12
 const CELL_PX_H = 24
 
-// Non-literal import avoids OpenTUI 0.5.3's declaration conflict with Bun's EventEmitter types.
-const { createCliRenderer, RGBA, TextAttributes } = await import(["@opentui", "core"].join("/"))
-const renderer = await createCliRenderer({
+const renderer: CliRenderer = await createCliRenderer({
   exitOnCtrlC: false,
   exitSignals: [],
   targetFps: 30,
@@ -46,13 +53,8 @@ const renderer = await createCliRenderer({
   useMouse: false,
 })
 
-const colors = await renderer.getPalette({ size: 16, timeout: 300 })
-const { slots, substituted } = resolvePalette(colors.palette ?? [])
 const kitty = renderer.capabilities?.kitty_graphics === true
-
-let layout: Layout = computeLayout(renderer.terminalWidth, renderer.terminalHeight)
-const t0 = performance.now()
-const now = () => (performance.now() - t0) / 1000
+let substituted: number[] = []
 
 function deleteHalos(): void {
   let out = ""
@@ -75,7 +77,7 @@ function cleanup(code: number, message?: string): void {
   renderer.destroy()
   if (substituted.length > 0)
     console.error(`space-invaders: ${substituted.length}/16 palette entries unavailable; used stock colors`)
-  if (!kitty) console.error("space-invaders: kitty graphics unavailable; glow layer disabled")
+  if (!kitty) console.error("space-invaders: kitty halo unavailable; used cell glow fallback")
   if (haloError) console.error(haloError)
   if (message) console.error(message)
   process.exit(haloError && code === 0 ? 1 : code)
@@ -85,12 +87,21 @@ process.on("SIGINT", () => cleanup(0))
 process.on("SIGTERM", () => cleanup(0))
 process.on("uncaughtException", (err) => cleanup(1, `space-invaders: ${err.stack ?? err}`))
 process.on("unhandledRejection", (err) => cleanup(1, `space-invaders: ${err}`))
-renderer.on("render:error", (event: { error: Error }) =>
+renderer.on("render:error", (event: CliRendererErrorEvent) =>
   cleanup(1, `space-invaders: render error: ${event.error.stack ?? event.error.message}`))
 
-renderer.keyInput.on("keypress", (key: { name: string; ctrl: boolean }) => {
+renderer.keyInput.on("keypress", (key) => {
   if (key.name === "q" || key.name === "escape" || (key.ctrl && key.name === "c")) cleanup(0)
 })
+
+const colors = await renderer.getPalette({ size: 16, timeout: 300 })
+const palette = resolvePalette(colors.palette ?? [])
+const slots = palette.slots
+substituted = palette.substituted
+
+let layout: Layout = computeLayout(renderer.terminalWidth, renderer.terminalHeight)
+const t0 = performance.now()
+const now = () => (performance.now() - t0) / 1000
 
 function transmitHalos(t: number): void {
   layout.invaders.forEach((inv, idx) => {
@@ -116,10 +127,7 @@ const WHITE = RGBA.fromInts(255, 255, 255)
 const TRANSPARENT = RGBA.fromInts(0, 0, 0, 0)
 
 // Post-process errors reach render:error; OpenTUI only logs frame callback errors.
-renderer.addPostProcessFn((buffer: {
-  setCell(...args: unknown[]): void
-  setCellWithAlphaBlending(...args: unknown[]): void
-}) => {
+renderer.addPostProcessFn((buffer) => {
   if (done) return
   const sink: CellSink = {
     setCell(x, y, char, fg, bold) {
