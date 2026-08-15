@@ -53,7 +53,7 @@ const renderer: CliRenderer = await createCliRenderer({
   useMouse: false,
 })
 
-const kitty = renderer.capabilities?.kitty_graphics === true
+let kitty = false
 let substituted: number[] = []
 
 function deleteHalos(): void {
@@ -95,6 +95,7 @@ renderer.keyInput.on("keypress", (key) => {
 })
 
 const colors = await renderer.getPalette({ size: 16, timeout: 300 })
+kitty = renderer.capabilities?.kitty_graphics === true
 const palette = resolvePalette(colors.palette ?? [])
 const slots = palette.slots
 substituted = palette.substituted
