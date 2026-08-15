@@ -1,0 +1,12 @@
+{
+  "name": "space-invaders",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/main.ts",
+    "dump": "bun run src/main.ts --dump",
+    "test": "bun test"
+  },
+  "dependencies": { "@opentui/core": "0.5.3" },
+  "devDependencies": { "typescript": "^5", "@types/bun": "^1.3" }
+}
