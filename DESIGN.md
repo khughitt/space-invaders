@@ -171,7 +171,8 @@ per-frame try/catch swallowing.
 - **palette:** `TerminalColors → OKLab` mapping; substitution on
   all-null and partial-null replies.
 - **layout:** property tests across terminal sizes (boxes in bounds,
-  non-overlapping, stable under identical input).
+  sprite/shooter boxes non-overlapping — halo rects at 1.5× may
+  intentionally overlap — stable under identical input).
 - **effects:** property tests on combinators (drift bounds, periods);
   snapshot of one frame's full color grid at fixed `(seed, t)`.
 - **sprites:** grids match the original bash art dimensions exactly.
