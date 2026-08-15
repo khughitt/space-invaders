@@ -5,16 +5,15 @@
 
 ## Purpose
 
-Recreate `bin/space-invaders` — the classic ANSI colorscheme showcase
+Recreate the classic ANSI Space Invaders colorscheme showcase
 (two rows of invader sprites in colors 1–6, normal + bold, plus a
 color-7 shooter) — as a *living poster*: a fullscreen OpenTUI app whose
 scene is visually faithful to the original at a glance, but subtly
 alive under sustained watching. It remains a colorscheme showcase: every
 color on screen derives from the terminal's actual ANSI palette.
 
-The original script is kept untouched; this is a companion, not a
-replacement (a launcher shim decision is deferred to the end of
-implementation).
+The source shell script remains outside this repository; this is a
+standalone remake, not a replacement.
 
 ## Decisions (from brainstorming + review)
 
@@ -43,8 +42,8 @@ implementation).
 
 ## Architecture
 
-Project home: `projects/space-invaders/` (bun + TypeScript, own
-`package.json`; runtime dep: `@opentui/core` only).
+Project home: the repository root (bun + TypeScript; runtime dep:
+`@opentui/core` only).
 
 ```
                     ┌─► effects ──► cell buffer     (every frame)

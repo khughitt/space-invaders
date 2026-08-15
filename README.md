@@ -1,6 +1,6 @@
 # Space Invaders
 
-A fullscreen OpenTUI living-poster remake of [`bin/space-invaders`](../../bin/space-invaders). It preserves the original ANSI-palette invaders while adding subtle animation, a rising shot, and optional Kitty graphics halos.
+A fullscreen OpenTUI living-poster remake of a classic ANSI-palette Space Invaders colorscheme showcase. It preserves the original invaders while adding subtle animation, a rising shot, and optional Kitty graphics halos.
 
 ## Requirements
 
@@ -26,6 +26,6 @@ bun test
 
 - Missing terminal-palette entries use the matching stock classic 16-color entries.
 - Without Kitty graphics, image halos are skipped and cell-background tint supplies the glow.
-- Without a TTY, interactive mode refuses to start; use dump mode or the original script instead.
+- Without a TTY, interactive mode refuses to start; use dump mode instead.
 
 See [DESIGN.md](DESIGN.md) for the behavior and architecture.
