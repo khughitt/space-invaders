@@ -20,7 +20,7 @@ import {
 import { computeLayout, type Layout } from "./layout"
 import { oklabToRgb } from "./oklab"
 import { resolvePalette } from "./palette"
-import { deferExit, onKittyAvailable } from "./interactive"
+import { deferExit, watchKittyActivation } from "./interactive"
 import { renderScene, type CellSink } from "./scene"
 import { writeAll } from "./tty"
 
@@ -156,18 +156,20 @@ renderer.addPostProcessFn((buffer) => {
 })
 
 let lastBucket = -1
-onKittyAvailable(renderer, () => {
-  kitty = true
-  deleteHalos()
-  if (layout.fits) {
-    const t = now()
-    lastBucket = Math.floor(t / 5)
-    transmitHalos(t)
-  }
-})
+const takeKittyActivation = watchKittyActivation(renderer)
 
 renderer.addPostProcessFn(() => {
-  if (done || !kitty || !layout.fits) return
+  if (done) return
+  if (!kitty && takeKittyActivation()) {
+    kitty = true
+    deleteHalos()
+    if (layout.fits) {
+      const t = now()
+      lastBucket = Math.floor(t / 5)
+      transmitHalos(t)
+    }
+  }
+  if (!kitty || !layout.fits) return
   const t = now()
   const bucket = Math.floor(t / 5)
   if (bucket !== lastBucket) {

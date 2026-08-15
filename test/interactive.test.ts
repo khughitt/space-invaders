@@ -1,22 +1,41 @@
 import { describe, expect, test } from "bun:test"
 import { CliRenderEvents } from "@opentui/core"
 import { createTerminalCapabilities, createTestRenderer } from "@opentui/core/testing"
-import { deferExit, onKittyAvailable } from "../src/interactive"
+import { deferExit, watchKittyActivation } from "../src/interactive"
 
-describe("onKittyAvailable", () => {
-  test("activates once when a late capability response enables Kitty graphics", async () => {
+describe("watchKittyActivation", () => {
+  test("latches the first late Kitty capability once", async () => {
     const { renderer } = await createTestRenderer({ width: 10, height: 5 })
-    let activations = 0
+    const takeActivation = watchKittyActivation(renderer)
 
-    onKittyAvailable(renderer, () => activations++)
     renderer.emit(CliRenderEvents.CAPABILITIES, createTerminalCapabilities())
-    expect(activations).toBe(0)
+    expect(takeActivation()).toBe(false)
 
     renderer.emit(CliRenderEvents.CAPABILITIES, createTerminalCapabilities({ kitty_graphics: true }))
     renderer.emit(CliRenderEvents.CAPABILITIES, createTerminalCapabilities({ kitty_graphics: true }))
-    expect(activations).toBe(1)
+    expect(takeActivation()).toBe(true)
+    expect(takeActivation()).toBe(false)
 
     renderer.destroy()
+  })
+
+  test("routes transition failures through render:error", async () => {
+    const { renderer, renderOnce } = await createTestRenderer({ width: 10, height: 5 })
+    const takeActivation = watchKittyActivation(renderer)
+    const errors: string[] = []
+
+    renderer.on(CliRenderEvents.RENDER_ERROR, (event) => {
+      errors.push(event.error.message)
+      renderer.destroy()
+    })
+    renderer.addPostProcessFn(() => {
+      if (takeActivation()) throw new Error("transition write failed")
+    })
+    renderer.emit(CliRenderEvents.CAPABILITIES, createTerminalCapabilities({ kitty_graphics: true }))
+    expect(errors).toEqual([])
+
+    await renderOnce()
+    expect(errors).toEqual(["transition write failed"])
   })
 })
 
