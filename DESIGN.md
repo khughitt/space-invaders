@@ -56,19 +56,26 @@ about geometry.
 ### Components
 
 1. **`src/palette.ts`** — wraps `renderer.getPalette({size: 16,
-   timeout: 300})`; on timeout falls back to the stock classic 16-color
-   palette with a one-line notice on exit. Maps `TerminalColors` to
-   OKLab for perceptual interpolation. The mapping is a pure function.
+   timeout: 300})`. `getPalette` does **not** throw on timeout: it
+   resolves with `TerminalColors` whose entries are `string | null`,
+   partially or fully null when replies don't arrive. Fallback rule:
+   any required entry (colors 1–7 + brights) null → substitute that
+   entry from the stock classic 16-color palette; note on exit if any
+   substitution happened. Maps the result to OKLab for perceptual
+   interpolation. The mapping is a pure function; test all-null and
+   partial-reply inputs.
 
 2. **`src/sprites.ts`** — data only: the three invader glyph matrices
    (the original script's normal and bold rows are literally the two
    classic animation frames), plus the shooter, as `{glyph, row, col}`
    grids.
 
-3. **`src/layout.ts`** — pure `(cols, rows) → Layout`: positions and
-   bounding boxes for every sprite, the shooter, and the halo rects
-   (cell coords + pixel-size hints from cell metrics). Recomputed on
-   resize; both render layers consume only this.
+3. **`src/layout.ts`** — pure `(cols, rows) → Layout`: cell-coordinate
+   rectangles for every sprite, the shooter, and each halo. Cell coords
+   only — no pixel metrics (not derivable from `cols, rows`). `glow.ts`
+   picks its own raster resolution per halo; kitty scales the image to
+   the placement's `c=,r=` cell extent. Recomputed on resize; both
+   render layers consume only this.
 
 4. **`src/effects.ts`** — the color engine, a combinator pipeline. A
    modulator is `(ctx: {t, seed, cell, sprite}) => (c: OKLab) => OKLab`;
@@ -139,22 +146,30 @@ kitty animation frames.
 
 ## Fallback ladder (explicit; no degradation beyond it)
 
-1. `getPalette` timeout → stock classic 16-color palette; notice on exit.
+1. Null `getPalette` entries (partial or total) → per-entry
+   substitution from the stock classic 16-color palette; notice on exit.
 2. `capabilities.kitty_graphics` false → glow layer skipped; cell
    engine unchanged; stated on exit.
-3. Not a TTY → refuse to start with a clear error (the original bash
-   script remains the pipe-friendly version).
+3. Not a TTY → **interactive mode** refuses to start with a clear
+   error (the original bash script remains the pipe-friendly version).
+   Dump mode (below) is exempt: it never initializes the renderer.
 
 ## Error handling
 
-One `cleanup()` (alt-screen exit, cursor restore, kitty `a=d,d=I,i=…`
-for each owned image id) registered once, run on `SIGINT`/`SIGTERM`/
-uncaught. Frame errors throw and exit through cleanup — no per-frame
-try/catch swallowing.
+The app owns the exit lifecycle — OpenTUI's defaults would tear down
+around us: configure `exitOnCtrlC: false` and `exitSignals: []`, and
+register one **idempotent** `cleanup()` that deletes owned halos
+(`a=d,d=I,i=…` per reserved id) *before* calling `renderer.destroy()`
+(alt-screen exit, cursor restore). Wire it to `SIGINT`/`SIGTERM`, the
+key handler's quit path, `uncaughtException`/`unhandledRejection`, and
+the renderer's `render:error` event — OpenTUI otherwise logs render
+failures and keeps running, which would violate fail-early. No
+per-frame try/catch swallowing.
 
 ## Testing (`bun test`)
 
-- **palette:** `TerminalColors → OKLab` mapping; timeout fallback path.
+- **palette:** `TerminalColors → OKLab` mapping; substitution on
+  all-null and partial-null replies.
 - **layout:** property tests across terminal sizes (boxes in bounds,
   non-overlapping, stable under identical input).
 - **effects:** property tests on combinators (drift bounds, periods);
@@ -167,4 +182,6 @@ try/catch swallowing.
   kitty-graphics verification is impractical per prior findings;
   replayed captures do not render).
 - **Acceptance:** `--frame N --dump` renders one deterministic frame's
-  cell buffer as text for eyeballing/diffing without the TUI.
+  cell buffer as text for eyeballing/diffing without the TUI. Dump mode
+  bypasses interactive-mode preconditions entirely: no renderer init,
+  no TTY requirement, fixed dimensions, stock palette, fixed seed.
