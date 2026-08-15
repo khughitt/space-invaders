@@ -7,7 +7,7 @@ export const HALO_COUNT = 12
 export function haloPixels(w: number, h: number, rgb: Rgb, peakAlpha = 0.18): Uint8Array {
   const px = new Uint8Array(w * h * 4)
   const cx = (w - 1) / 2, cy = (h - 1) / 2
-  const sx = w / 4, sy = h / 4
+  const sx = w / 6, sy = h / 6
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const gauss = Math.exp(-(((x - cx) ** 2) / (2 * sx * sx) + ((y - cy) ** 2) / (2 * sy * sy)))

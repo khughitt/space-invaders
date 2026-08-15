@@ -37,7 +37,7 @@ export function dumpFrame(frameNo: number): string {
     },
   }
   const palette = resolvePalette(new Array(16).fill(null))
-  renderScene(sink, computeLayout(COLS, ROWS), palette.slots, frameNo / FPS, SEED)
+  renderScene(sink, computeLayout(COLS, ROWS), palette.slots, frameNo / FPS, SEED, true)
 
   let output = ""
   for (const row of grid) {

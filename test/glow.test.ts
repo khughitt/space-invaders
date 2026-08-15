@@ -11,6 +11,7 @@ describe("haloPixels", () => {
     expect(center).toBeGreaterThanOrEqual(Math.floor(255 * 0.17))
     expect(center).toBeLessThanOrEqual(Math.ceil(255 * 0.18))
     expect(at(0, 0)).toBeLessThan(center / 10)
+    expect(at(0, Math.floor(h / 2))).toBeLessThanOrEqual(1)
     expect(px[(8 * w + 16) * 4]).toBe(200)
     expect(px[(8 * w + 16) * 4 + 1]).toBe(40)
   })

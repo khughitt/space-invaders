@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { compose, drift, pulse, frameOf, hash01, noise2, shotState, type Ctx } from "../src/effects"
+import { compose, drift, pulse, frameOf, hash01, shotState, type Ctx } from "../src/effects"
 import type { Oklab } from "../src/oklab"
 
 const BASE: Oklab = { L: 0.6, a: 0.1, b: -0.05 }
@@ -80,16 +80,14 @@ describe("frameOf", () => {
   })
 })
 
-describe("noise2 / hash01", () => {
-  test("deterministic, in range, time-smooth", () => {
+describe("hash01", () => {
+  test("deterministic and in range", () => {
     expect(hash01(1, 2, 3)).toBe(hash01(1, 2, 3))
     for (let i = 0; i < 200; i++) {
-      const v = noise2(i % 17, i % 13, i * 0.05, 7)
+      const v = hash01(i % 17, i % 13, i, 7)
       expect(v).toBeGreaterThanOrEqual(0)
       expect(v).toBeLessThanOrEqual(1)
     }
-    const d = Math.abs(noise2(3, 4, 1.0, 7) - noise2(3, 4, 1.01, 7))
-    expect(d).toBeLessThan(0.1)
   })
 })
 

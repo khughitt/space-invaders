@@ -47,15 +47,6 @@ export function frameOf(t: number, idx: number): { frame: 0 | 1; ease: number } 
   return { frame: ((k % 2 + 2) % 2) as 0 | 1, ease: Math.min(1, into / EASE_S) }
 }
 
-export function noise2(x: number, y: number, t: number, seed: number): number {
-  const t0 = Math.floor(t)
-  const f = t - t0
-  const s = f * f * (3 - 2 * f)
-  const a = hash01(seed, x, y, t0)
-  const b = hash01(seed, x, y, t0 + 1)
-  return a + (b - a) * s
-}
-
 const SHOT_DURATION = 2
 const FIRST_SHOT = 8
 
