@@ -24,6 +24,9 @@ implementation).
 - **Motion:** "living poster" — original composition, invaders stay
   put; two-frame sprite breathing, lighting drift, glyph-color pulses,
   an occasional rising shot. Not a game, not an attract mode.
+- **Background:** untouched outside the composition. The proposed sparse
+  starfield was removed after visual acceptance because its fixed dim
+  glyphs read as random black pixels on transparent/textured terminals.
 - **Terminals:** kitty-first with cell-only fallback (feature-detected).
 - **Approach:** cell-native glyph core (`@opentui/core`) + kitty
   RGBA halo layer (static alpha in v1), plus a separate bounded
@@ -136,8 +139,6 @@ about geometry.
   is disabled: OpenTUI composites translucent backgrounds against an
   opaque black cell buffer, which creates dark cell blocks over
   transparent or textured terminal backgrounds.
-- **Background shimmer** (cells): sparse starfield (~1 per 80 cells) of
-  dim cells whose brightness wanders via value noise.
 - **Sprite breathing:** two-frame alternation every ~2.5 s, per-invader
   phase offsets, 150 ms color ease (no strobing).
 - **The shot:** every 20–40 s one `▌` projectile rises from the shooter
