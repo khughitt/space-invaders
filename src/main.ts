@@ -20,6 +20,7 @@ import {
 import { computeLayout, type Layout } from "./layout"
 import { oklabToRgb } from "./oklab"
 import { resolvePalette } from "./palette"
+import { deferExit, onKittyAvailable } from "./interactive"
 import { renderScene, type CellSink } from "./scene"
 import { writeAll } from "./tty"
 
@@ -80,7 +81,7 @@ function cleanup(code: number, message?: string): void {
   if (!kitty) console.error("space-invaders: kitty halo unavailable; used cell glow fallback")
   if (haloError) console.error(haloError)
   if (message) console.error(message)
-  process.exit(haloError && code === 0 ? 1 : code)
+  deferExit(haloError && code === 0 ? 1 : code)
 }
 
 process.on("SIGINT", () => cleanup(0))
@@ -95,7 +96,6 @@ renderer.keyInput.on("keypress", (key) => {
 })
 
 const colors = await renderer.getPalette({ size: 16, timeout: 300 })
-kitty = renderer.capabilities?.kitty_graphics === true
 const palette = resolvePalette(colors.palette ?? [])
 const slots = palette.slots
 substituted = palette.substituted
@@ -156,6 +156,16 @@ renderer.addPostProcessFn((buffer) => {
 })
 
 let lastBucket = -1
+onKittyAvailable(renderer, () => {
+  kitty = true
+  deleteHalos()
+  if (layout.fits) {
+    const t = now()
+    lastBucket = Math.floor(t / 5)
+    transmitHalos(t)
+  }
+})
+
 renderer.addPostProcessFn(() => {
   if (done || !kitty || !layout.fits) return
   const t = now()
