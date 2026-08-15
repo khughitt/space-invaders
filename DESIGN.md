@@ -22,8 +22,8 @@ implementation).
 - **Palette:** queried live from the terminal; all effects are derived
   tints. Changing the kitty theme changes the piece.
 - **Motion:** "living poster" — original composition, invaders stay
-  put; two-frame sprite breathing, lighting drift, cell-layer glow
-  pulses, an occasional rising shot. Not a game, not an attract mode.
+  put; two-frame sprite breathing, lighting drift, glyph-color pulses,
+  an occasional rising shot. Not a game, not an attract mode.
 - **Terminals:** kitty-first with cell-only fallback (feature-detected).
 - **Approach:** cell-native glyph core (`@opentui/core`) + kitty
   RGBA halo layer (static alpha in v1), plus a separate bounded
@@ -130,9 +130,12 @@ about geometry.
   `σ = width/6, height/6` falloff so the existing halo bounds remain
   generous while their rectangular edges become effectively transparent.
   Hue follows lighting drift via throttled regeneration.
-- **Glow pulse** (cells): the breathing that reads as "glow pulsing" is
-  cell-layer color modulation on and immediately around each sprite
-  (~7 s sine, per-invader phase offsets) — not placement alpha.
+- **Glow pulse** (cells): glyph colors pulse on a ~7 s sine with
+  per-invader phase offsets. Background-cell tint extends that pulse
+  around each sprite only in the non-kitty fallback. In kitty mode it
+  is disabled: OpenTUI composites translucent backgrounds against an
+  opaque black cell buffer, which creates dark cell blocks over
+  transparent or textured terminal backgrounds.
 - **Background shimmer** (cells): sparse starfield (~1 per 80 cells) of
   dim cells whose brightness wanders via value noise.
 - **Sprite breathing:** two-frame alternation every ~2.5 s, per-invader
@@ -150,8 +153,10 @@ kitty animation frames.
 
 1. Null `getPalette` entries (partial or total) → per-entry
    substitution from the stock classic 16-color palette; notice on exit.
-2. `capabilities.kitty_graphics` false → glow layer skipped; cell
-   engine unchanged; stated on exit.
+2. `capabilities.kitty_graphics` false → kitty halo layer skipped;
+   cell-background tint enabled as the glow fallback; stated on exit.
+   Kitty mode leaves cell backgrounds transparent and uses its smooth
+   image halos plus glyph-color pulsing.
 3. Not a TTY → **interactive mode** refuses to start with a clear
    error (the original bash script remains the pipe-friendly version).
    Dump mode (below) is exempt: it never initializes the renderer.
