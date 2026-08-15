@@ -43,4 +43,10 @@ describe("computeLayout", () => {
       expect(computeLayout(cols, rows)).toEqual(l)
     }
   })
+
+  test("non-fitting shooter boxes are independent", () => {
+    const first = computeLayout(78, 24)
+    first.shooter.x = 9
+    expect(computeLayout(78, 24).shooter).toEqual({ x: 0, y: 0, w: 0, h: 0 })
+  })
 })

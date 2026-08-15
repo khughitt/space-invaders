@@ -43,7 +43,7 @@ function haloOf(box: Box, cols: number, rows: number): Box {
 
 export function computeLayout(cols: number, rows: number): Layout {
   if (cols < 79 || rows < 20) {
-    return { fits: false, cols, rows, invaders: [], shooter: ZERO, shotX: 0, shotTop: 0, shotBottom: 0 }
+    return { fits: false, cols, rows, invaders: [], shooter: { ...ZERO }, shotX: 0, shotTop: 0, shotBottom: 0 }
   }
   const x0 = Math.floor((cols - CONTENT_W) / 2)
   const y0 = Math.floor((rows - CONTENT_H) / 2)
