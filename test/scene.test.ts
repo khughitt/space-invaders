@@ -49,6 +49,15 @@ describe("renderScene", () => {
     expect(inside.length).toBeGreaterThan(10)
   })
 
+  test("renders every halo before the first invader glyph", () => {
+    const { sink, recs } = record()
+    renderScene(sink, computeLayout(100, 30), SLOTS, 5, 1)
+    const firstGlyph = recs.findIndex((r) => r.op === "cell" && r.char !== "·")
+    const lastHalo = recs.map((r) => r.op).lastIndexOf("bg")
+    expect(firstGlyph).toBeGreaterThan(-1)
+    expect(lastHalo).toBeLessThan(firstGlyph)
+  })
+
   test("too-small layout renders only the message", () => {
     const layout = computeLayout(40, 10)
     const { sink, recs } = record()

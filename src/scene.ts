@@ -47,7 +47,12 @@ export function renderScene(sink: CellSink, layout: Layout, slots: Oklab[], t: n
         sink.blendBg(x, y, baseRgb, 0.1 * gauss * pulseLevel)
       }
     }
+  })
 
+  layout.invaders.forEach((invader, idx) => {
+    const ctx: Ctx = { t, seed, idx }
+    const colorIdx = invader.bright ? 8 + invader.colorSlot : invader.colorSlot
+    const base = slots[colorIdx]
     const { frame, ease } = frameOf(t, idx)
     const colored = compose(drift, pulse)(ctx)(base)
     const eased: Oklab = { ...colored, L: base.L + (colored.L - base.L) * (0.7 + 0.3 * ease) }
