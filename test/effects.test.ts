@@ -57,6 +57,10 @@ describe("compose", () => {
 })
 
 describe("frameOf", () => {
+  test("returns a valid frame before zero", () => {
+    for (const t of [-2.5, -5]) expect([0, 1]).toContain(frameOf(t, 0).frame)
+  })
+
   test("alternates with period 2.5 and eases over 150ms", () => {
     const { frame } = frameOf(0.1, 0)
     expect(frameOf(0.1 + 2.5, 0).frame).toBe(frame === 0 ? 1 : 0)

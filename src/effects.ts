@@ -44,7 +44,7 @@ export function frameOf(t: number, idx: number): { frame: 0 | 1; ease: number } 
   const local = t + hash01(idx, 44) * BREATHE_PERIOD
   const k = Math.floor(local / BREATHE_PERIOD)
   const into = local - k * BREATHE_PERIOD
-  return { frame: (k % 2) as 0 | 1, ease: Math.min(1, into / EASE_S) }
+  return { frame: ((k % 2 + 2) % 2) as 0 | 1, ease: Math.min(1, into / EASE_S) }
 }
 
 export function noise2(x: number, y: number, t: number, seed: number): number {
