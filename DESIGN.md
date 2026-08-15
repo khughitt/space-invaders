@@ -1,6 +1,6 @@
 # Space Invaders in OpenTUI — Design
 
-**Status:** approved design, not yet implemented
+**Status:** implemented (v1)
 **Date:** 2026-08-14 (revised same day after design review)
 
 ## Purpose
@@ -32,6 +32,9 @@ implementation).
   RGBA halo layer (static alpha in v1), plus a separate bounded
   `@opentui/three` feasibility spike whose output is an answer, not
   kept code.
+  The pinned API and lifecycle succeeded, but no visible cube was
+  observed, so it is viable with caveats and requires manual visual
+  confirmation before adoption.
 - **Style:** functional/compositional where it fits the data flow —
   effects are pure combinators, IO only at the edges.
 - **Terminal plumbing:** use OpenTUI's own APIs — `renderer.getPalette()`
