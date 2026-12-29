@@ -1,8 +1,5 @@
 # Space Invaders in OpenTUI — Design
 
-**Status:** implemented (v1)
-**Date:** 2026-08-14 (revised same day after design review)
-
 ## Purpose
 
 Recreate the classic ANSI Space Invaders colorscheme showcase
@@ -12,10 +9,10 @@ scene is visually faithful to the original at a glance, but subtly
 alive under sustained watching. It remains a colorscheme showcase: every
 color on screen derives from the terminal's actual ANSI palette.
 
-The source shell script remains outside this repository; this is a
+The original shell script is not part of this repository; this is a
 standalone remake, not a replacement.
 
-## Decisions (from brainstorming + review)
+## Decisions
 
 - **Runtime:** fullscreen alt-screen app, animates until `q`/`Esc`/`Ctrl-C`.
 - **Palette:** queried live from the terminal; all effects are derived
@@ -31,14 +28,14 @@ standalone remake, not a replacement.
   RGBA halo layer (static alpha in v1), plus a separate bounded
   `@opentui/three` feasibility spike whose output is an answer, not
   kept code.
-  The pinned API and lifecycle succeeded, but no visible cube was
-  observed, so it is viable with caveats and requires manual visual
+  The API and lifecycle succeeded in `@opentui/three` 0.5.3, but no
+  visible cube was observed, so it is viable with caveats and requires manual visual
   confirmation before adoption.
 - **Style:** functional/compositional where it fits the data flow —
   effects are pure combinators, IO only at the edges.
 - **Terminal plumbing:** use OpenTUI's own APIs — `renderer.getPalette()`
   and `renderer.capabilities` — never hand-rolled OSC queries that would
-  race OpenTUI's stdin parser (verified present in `@opentui/core` 0.5.3).
+  race OpenTUI's stdin parser.
 
 ## Architecture
 
@@ -64,8 +61,7 @@ about geometry.
    timeout: 300})`. `getPalette` does **not** throw on timeout: it
    resolves with `TerminalColors` whose entries are `string | null`,
    partially or fully null when replies don't arrive. Fallback rule:
-   any required entry (colors 1–7 + brights) null → substitute that
-   entry from the stock classic 16-color palette; note on exit if any
+   any null entry → substitute that entry from the stock classic 16-color palette; note on exit if any
    substitution happened. Maps the result to OKLab for perceptual
    interpolation. The mapping is a pure function; test all-null and
    partial-reply inputs.
@@ -83,40 +79,49 @@ about geometry.
    render layers consume only this.
 
 4. **`src/effects.ts`** — the color engine, a combinator pipeline. A
-   modulator is `(ctx: {t, seed, cell, sprite}) => (c: OKLab) => OKLab`;
-   a layer's look is `compose(drift, pulse, breatheEase)` applied to the
-   palette base color. Deterministic given `(seed, t)`.
+   modulator is `(ctx: {t, seed, idx}) => (c: OKLab) => OKLab`; an
+   invader's look is `compose(drift, pulse)` applied to its palette base
+   color. Deterministic given `(seed, t)`.
 
 5. **`src/glow.ts`** — kitty graphics layer, gated on
    `renderer.capabilities.kitty_graphics`. Generates gaussian halo RGBA
    buffers at runtime, tinted per-invader from the palette (pure
    `palette → pixels`). Protocol discipline:
-   - Transmit each halo once via `a=t` with a fixed per-invader image
-     id from a reserved range.
+   - Transmit each halo via `a=t` with a fixed per-invader image id
+     from a reserved range. Pixels are deflated (`o=z`), about 35 times
+     smaller than raw RGBA, which matters over ssh.
    - Each frame, re-assert a **stable placement**: cursor save
      (`DECSC`) → move to the halo's cell origin → `a=p,i=<id>,p=1,
      q=2,C=1` with negative `z` so halos sit behind glyphs → cursor
      restore (`DECRC`). Same image id + same `p=1` ⇒ kitty replaces the
-     placement instead of accumulating new ones. (This is the float
-     mechanism proven in the familiar spike, which used exactly
-     `p=1,C=1`; virtual placements/placeholders are avoided.)
+     placement instead of accumulating new ones. Virtual
+     placements/placeholders are avoided.
    - Halo alpha is **static** in v1 (peak ~0.18): kitty placements have
      no opacity control, so pulsing would require retransmit or
      animation frames. The visible pulse lives in the cell layer.
      Stretch path (out of scope): pre-transmit N alpha-level frames per
      halo and cycle them with kitty's animation-frame controls.
-   - Regenerate + retransmit (same ids) throttled (≥ every few seconds)
-     only when lighting drift has shifted hue noticeably.
+   - Regenerate + retransmit (same ids) every 5 seconds to follow the
+     lighting drift, and after a resize.
+   - These writes bypass OpenTUI's own output, so they happen only in a
+     post-process function, between frames; the one exception is the
+     delete on exit.
    - Cleanup deletes only owned images: `a=d,d=I,i=<id>` per reserved
      id — never a bare `a=d`, whose default (`d=a`) clears *all* visible
      placements including anything else on screen.
 
-6. **`src/main.ts`** — `createCliRenderer` app: alt-screen, ~30 fps,
-   awaits `getPalette` during init, draws sprites through `effects`
-   using `layout`, wires `glow`, key handling, single registered
-   `cleanup()`.
+6. **`src/scene.ts`** — pure frame composition: draws one frame at time
+   `t` into a small cell sink. Interactive and dump modes supply their
+   own sinks.
 
-7. **`spikes/three-probe/`** — throwaway probe: can `@opentui/three`
+7. **`src/interactive.ts`** — `createCliRenderer` app: alt-screen,
+   ~30 fps, awaits `getPalette` during init, renders the scene, wires
+   `glow`, key handling, single registered `shutdown()`.
+
+8. **`src/main.ts`** — command line: parses arguments, then loads either
+   `dump.ts` or `interactive.ts`, so dump mode never loads OpenTUI.
+
+9. **`spikes/three-probe/`** — throwaway probe: can `@opentui/three`
    (0.5.3, WebGPU) init and render a lit cube to cells on this machine
    under bun? Output: a written answer in the spike README. If yes, a
    *future* option is sourcing the lighting field from a three scene;
@@ -168,9 +173,12 @@ kitty animation frames.
 
 The app owns the exit lifecycle — OpenTUI's defaults would tear down
 around us: configure `exitOnCtrlC: false` and `exitSignals: []`, and
-register one **idempotent** `cleanup()` that deletes owned halos
+register one **idempotent** `shutdown()` that deletes owned halos
 (`a=d,d=I,i=…` per reserved id) *before* calling `renderer.destroy()`
-(alt-screen exit, cursor restore). Wire it to `SIGINT`/`SIGTERM`, the
+(alt-screen exit, cursor restore). OpenTUI restores the terminal
+asynchronously, so `shutdown()` awaits `renderer.closed` before printing
+notices and exiting; anything printed earlier is lost with the alternate
+screen. Wire it to `SIGINT`/`SIGTERM`, the
 key handler's quit path, `uncaughtException`/`unhandledRejection`, and
 the renderer's `render:error` event — OpenTUI otherwise logs render
 failures and keeps running, which would violate fail-early. No
@@ -189,10 +197,12 @@ per-frame try/catch swallowing.
 - **glow:** pure image-generation tests (dimensions, peak alpha, tint);
   escape-sequence builder tests (placement includes `p=1,C=1` and
   negative `z`; deletion includes `d=I` and an owned id). Transmit path
-  via a manual `probe.ts` run in kitty (human-eye check — automated
-  kitty-graphics verification is impractical per prior findings;
-  replayed captures do not render).
-- **Acceptance:** `--frame N --dump` renders one deterministic frame's
+  via a manual `probe.ts` run in kitty (human-eye check).
+- **cli:** end-to-end runs of the real program: dump delivery through
+  slow and early-closing pipes, argument errors, and interactive runs in
+  a pseudo-terminal (notices after the alternate screen closes, halo
+  upload and deletion).
+- **Acceptance:** `--dump --frame N` renders one deterministic frame's
   cell buffer as text for eyeballing/diffing without the TUI. Dump mode
   bypasses interactive-mode preconditions entirely: no renderer init,
   no TTY requirement, fixed dimensions, stock palette, fixed seed.

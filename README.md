@@ -1,31 +1,63 @@
 # Space Invaders
 
-A fullscreen OpenTUI living-poster remake of a classic ANSI-palette Space Invaders colorscheme showcase. It preserves the original invaders while adding subtle animation, a rising shot, and optional Kitty graphics halos.
+A living poster for your terminal: the classic ANSI Space Invaders color-scheme
+script, redrawn with [OpenTUI](https://opentui.com) and gently animated. Every
+color comes from your terminal's own 16-color palette, so it doubles as a
+showcase for your color scheme.
 
-## Requirements
+![Two rows of pixel-art invaders in a pastel terminal palette, with a soft glow behind them and the shooter below](assets/screenshot.png)
 
-- [Bun](https://bun.sh/) 1.3.x
-- A TTY for interactive mode
-- [Kitty](https://sw.kovidgoyal.net/kitty/) for the smooth halo layer; other terminals use the cell-only fallback
+The invaders breathe, their colors slowly drift and pulse, and every so often
+the shooter fires. In terminals with Kitty graphics, each invader also gets a
+smooth halo.
 
-Run `bun install` in this directory, then use:
+## Run it
+
+You need [Bun](https://bun.sh) 1.3.14 or newer and a terminal of at least
+79x20 cells. From a clone of this repository:
 
 ```sh
+bun install
 bun run start
-bun run src/main.ts --dump --frame N
-bun run probe.ts
-bun test
 ```
 
-- `bun run start` launches the interactive poster; quit with `q`, `Esc`, or `Ctrl-C`.
-- `bun run src/main.ts --dump --frame N` writes deterministic frame `N` without requiring a TTY.
-- `bun run probe.ts` performs the three-second manual Kitty halo check.
-- `bun test` runs the automated test suite.
+Quit with `q`, `Esc`, or `Ctrl-C`.
 
-## Fallbacks
+To print a single frame as ANSI text, which needs no TTY:
 
-- Missing terminal-palette entries use the matching stock classic 16-color entries.
-- Without Kitty graphics, image halos are skipped and cell-background tint supplies the glow.
-- Without a TTY, interactive mode refuses to start; use dump mode instead.
+```sh
+bun run src/main.ts --dump --frame 370
+```
 
-See [DESIGN.md](DESIGN.md) for the behavior and architecture.
+Dumped frames use a stock palette, so the same frame number always gives the
+same output.
+
+## Terminal support
+
+| Your terminal | What you get |
+| --- | --- |
+| supports Kitty graphics, such as [kitty](https://sw.kovidgoyal.net/kitty/) | smooth image halos behind the invaders |
+| has no Kitty graphics | a simpler glow drawn with cell backgrounds |
+| does not report its palette | stock colors for the missing entries |
+
+When a fallback was used, a note says so after you quit.
+
+## Development
+
+```sh
+bun test            # unit tests, plus end-to-end tests in a pseudo-terminal
+bun run typecheck
+bun run probe.ts    # manual check of Kitty halos, for three seconds
+```
+
+[DESIGN.md](DESIGN.md) describes the behavior and architecture.
+
+## Credits
+
+Based on the ANSI color-scheme script featuring Space Invaders, originally posted on
+the CrunchBang Linux forums and modified by lolilolicon. Space Invaders is a
+trademark of Taito; this is an unaffiliated fan project.
+
+## License
+
+[MIT](LICENSE)
