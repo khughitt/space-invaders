@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { inflateSync } from "node:zlib"
 import { haloPixels, transmitEscapes, placeEscape, deleteEscape, IMAGE_ID_BASE } from "../src/glow"
 
 describe("haloPixels", () => {
@@ -19,14 +20,16 @@ describe("haloPixels", () => {
 
 describe("escapes", () => {
   test("transmit: first chunk carries metadata, continuation flags correct", () => {
-    const px = haloPixels(40, 20, { r: 1, g: 2, b: 3 })
-    const esc = transmitEscapes(7, 40, 20, px)
+    // Halos deflate into one chunk; noise does not, so it exercises the chunking.
+    const px = crypto.getRandomValues(new Uint8Array(100 * 40 * 4))
+    const esc = transmitEscapes(7, 100, 40, px)
     expect(esc.length).toBeGreaterThan(1)
     expect(esc[0]).toContain("a=t")
     expect(esc[0]).toContain("f=32")
+    expect(esc[0]).toContain("o=z")
     expect(esc[0]).toContain("i=7")
-    expect(esc[0]).toContain("s=40")
-    expect(esc[0]).toContain("v=20")
+    expect(esc[0]).toContain("s=100")
+    expect(esc[0]).toContain("v=40")
     expect(esc[0]).toContain("q=2")
     expect(esc[0]).toContain("m=1")
     expect(esc[esc.length - 1]).toContain("m=0")
@@ -34,6 +37,8 @@ describe("escapes", () => {
       expect(e.startsWith("\x1b_G")).toBe(true)
       expect(e.endsWith("\x1b\\")).toBe(true)
     }
+    const payload = esc.map((e) => e.slice(e.indexOf(";") + 1, -2)).join("")
+    expect(new Uint8Array(inflateSync(Buffer.from(payload, "base64")))).toEqual(px)
   })
 
   test("placement: stable ids, no cursor move, behind text", () => {

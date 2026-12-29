@@ -31,9 +31,12 @@ export const drift: Mod = ({ t, seed, idx }) => (c) => {
   return { L: c.L + dL, a: rotated.a, b: rotated.b }
 }
 
+/** Largest lightness gain from `pulse`. */
+export const PULSE_DEPTH = 0.03
+
 export const pulse: Mod = ({ t, seed, idx }) => (c) => {
   const phase = hash01(seed, idx, 33) * TAU
-  const dL = 0.03 * (0.5 + 0.5 * Math.sin((TAU * t) / 7 + phase))
+  const dL = PULSE_DEPTH * (0.5 + 0.5 * Math.sin((TAU * t) / 7 + phase))
   return { ...c, L: c.L + dL }
 }
 

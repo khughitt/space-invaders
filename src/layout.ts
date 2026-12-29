@@ -10,6 +10,10 @@ export interface InvaderSlot {
   bright: boolean
 }
 
+/** Slot in the 16-color palette: the second row uses the bright variants. */
+export const paletteIndex = (invader: InvaderSlot): number =>
+  invader.bright ? 8 + invader.colorSlot : invader.colorSlot
+
 export interface Layout {
   fits: boolean
   cols: number

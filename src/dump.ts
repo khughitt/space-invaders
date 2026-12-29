@@ -46,7 +46,7 @@ export function dumpFrame(frameNo: number): string {
       const bold = cell.bold ? "\x1b[1m" : ""
       output += `${bold}${background}\x1b[38;2;${cell.fg.r};${cell.fg.g};${cell.fg.b}m${cell.char}\x1b[0m`
     }
-    output = output.replace(/(\x1b\[0m)+$/, "") + "\x1b[0m\n"
+    output += "\n"
   }
   return output
 }

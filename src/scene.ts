@@ -1,8 +1,9 @@
 import type { Oklab, Rgb } from "./oklab"
 import { oklabToRgb } from "./oklab"
 import { INVADERS, SHOOTER, SHOT_GLYPH } from "./sprites"
-import type { Layout } from "./layout"
-import { compose, drift, pulse, frameOf, shotState, type Ctx } from "./effects"
+import { haloFalloff } from "./glow"
+import { paletteIndex, type Layout } from "./layout"
+import { compose, drift, pulse, PULSE_DEPTH, frameOf, shotState, type Ctx } from "./effects"
 
 export interface CellSink {
   setCell(x: number, y: number, char: string, fg: Rgb, bold: boolean): void
@@ -28,19 +29,14 @@ export function renderScene(
   if (backgroundGlow) {
     layout.invaders.forEach((invader, idx) => {
       const ctx: Ctx = { t, seed, idx }
-      const colorIdx = invader.bright ? 8 + invader.colorSlot : invader.colorSlot
-      const base = slots[colorIdx]
+      const base = slots[paletteIndex(invader)]
       const baseRgb = oklabToRgb(base)
-      const pulseLevel = (pulse(ctx)(base).L - base.L) / 0.03
+      const pulseLevel = (pulse(ctx)(base).L - base.L) / PULSE_DEPTH
       const { halo } = invader
-      const cx = halo.x + (halo.w - 1) / 2
-      const cy = halo.y + (halo.h - 1) / 2
-      const sx = halo.w / 6
-      const sy = halo.h / 6
       for (let y = halo.y; y < halo.y + halo.h; y++) {
         for (let x = halo.x; x < halo.x + halo.w; x++) {
-          const gauss = Math.exp(-(((x - cx) ** 2) / (2 * sx * sx) + ((y - cy) ** 2) / (2 * sy * sy)))
-          sink.blendBg(x, y, baseRgb, 0.1 * gauss * pulseLevel)
+          const falloff = haloFalloff(x - halo.x, y - halo.y, halo.w, halo.h)
+          sink.blendBg(x, y, baseRgb, 0.1 * falloff * pulseLevel)
         }
       }
     })
@@ -48,8 +44,7 @@ export function renderScene(
 
   layout.invaders.forEach((invader, idx) => {
     const ctx: Ctx = { t, seed, idx }
-    const colorIdx = invader.bright ? 8 + invader.colorSlot : invader.colorSlot
-    const base = slots[colorIdx]
+    const base = slots[paletteIndex(invader)]
     const { frame, ease } = frameOf(t, idx)
     const colored = compose(drift, pulse)(ctx)(base)
     const eased: Oklab = { ...colored, L: base.L + (colored.L - base.L) * (0.7 + 0.3 * ease) }
