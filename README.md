@@ -5,7 +5,10 @@ script, redrawn with [OpenTUI](https://opentui.com) and gently animated. Every
 color comes from your terminal's own 16-color palette, so it doubles as a
 showcase for your color scheme.
 
-![Two rows of pixel-art invaders in a pastel terminal palette, with a soft glow behind them and the shooter below](assets/screenshot.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/screenshot.png">
+  <img alt="Two rows of pixel-art invaders in pastel colors, breathing gently in a pane of dark glass floating over a starry night sky, while the shooter below fires a single shot" src="assets/demo.webp">
+</picture>
 
 The invaders breathe, their colors slowly drift and pulse, and every so often
 the shooter fires. In terminals with Kitty graphics, each invader also gets a
